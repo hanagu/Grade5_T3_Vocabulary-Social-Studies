@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Flashcards</title>
+    <style>
+        /* Minimal, easy-on-the-eyes color palette */
+        :root {
+            --bg-color: #f7f9fa;
+            --card-bg: #ffffff;
+            --text-main: #202124;
+            --text-sub: #5f6368;
+            --border-color: #dadce0;
+            --btn-bg: #ffffff;
+            --btn-hover: #f1f3f4;
+            
+            /* Meaning Colors */
+            --color-kr: #2b6cb0; /* Soft Blue */
+            --color-zh: #c53030; /* Soft Red */
+            --color-jp: #2f855a; /* Soft Green */
+
+            /* O / X Colors */
+            --o-color: #2f855a;
+            --o-bg: #e6ffed;
+            --x-color: #c53030;
+            --x-bg: #ffebe9;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 30px 20px;
+            box-sizing: border-box;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--text-main);
+            margin: 0 0 10px 0;
+            font-weight: 600;
+        }
+
+        .status-bar {
+            font-size: 1.2rem;
+            color: var(--text-sub);
+            font-weight: 500;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+
+        /* Flashcard Area */
+        .flashcard-wrapper {
+            width: 100%;
+            perspective: 1200px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 550px;
+            position: relative;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Prevent spoiler transitions */
+        .flashcard.no-transition {
+            transition: none !important;
+        }
+
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            background-color: var(--card-bg);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Front Face Layout */
+        .card-front {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+        }
+
+        /* Back Face Layout */
+        .card-back {
+            transform: rotateY(180deg);
+            justify-content: space-between;
+            align-items: center;
+            padding: 30px 40px;
+        }
+
+        /* Text Styles */
+        .word-en {
+            font-size: 6.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            word-break: break-word;
+            line-height: 1.1;
+        }
+
+        .word-pron {
+            font-size: 2rem;
+            color: var(--text-sub);
+            font-family: 'Times New Roman', Times, serif;
+            letter-spacing: 1px;
+        }
+
+        /* Meanings Container (Centered) */
+        .meanings {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex: 1; /* Takes up all available middle space */
+            gap: 25px;
+            width: 100%;
+        }
+
+        .meaning-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            font-size: 3.5rem; /* Much larger */
+            font-weight: 800;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .meaning-row.sub-lang {
+            font-size: 2.8rem; /* Much larger */
+            font-weight: 700;
+        }
+
+        /* Assigned colors */
+        #word-kr { color: var(--color-kr); }
+        #word-zh { color: var(--color-zh); }
+        #word-jp { color: var(--color-jp); }
+
+        .lang-tag {
+            font-size: 1.1rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: #f1f3f4;
+            color: #5f6368;
+            font-weight: 700;
+            width: 45px;
+            text-align: center;
+            flex-shrink: 0;
+            border: 1px solid #e8eaed;
+        }
+
+        /* Example Box */
+        .example-box {
+            width: 100%;
+            background-color: #f8f9fa;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .example-en {
+            font-size: 1.4rem;
+            color: var(--text-main);
+            line-height: 1.4;
+            font-style: italic;
+            margin-bottom: 6px;
+        }
+
+        .example-trans-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .tag-mini {
+            font-size: 0.8rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: #e8eaed;
+            color: #5f6368;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .tag-mini.zh { color: var(--color-zh); background: #fee2e2; border: 1px solid #fecaca; }
+        .tag-mini.jp { color: var(--color-jp); background: #d1fae5; border: 1px solid #a7f3d0; }
+
+        .example-trans-text {
+            font-size: 1.1rem;
+            color: var(--text-sub);
+            line-height: 1.4;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            width: 100%;
+            gap: 12px;
+        }
+
+        button {
+            padding: 18px 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--btn-bg);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--btn-hover);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            background-color: var(--btn-bg) !important;
+        }
+
+        .btn-nav {
+            flex: 2;
+        }
+
+        /* O / X Toggle Area */
+        .ox-group {
+            display: flex;
+            flex: 3;
+            gap: 8px;
+        }
+
+        .btn-judge {
+            flex: 1;
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        /* O button active state */
+        .btn-o.active {
+            background-color: var(--o-bg);
+            color: var(--o-color);
+            border-color: var(--o-color);
+        }
+
+        /* X button active state */
+        .btn-x.active {
+            background-color: var(--x-bg);
+            color: var(--x-color);
+            border-color: var(--x-color);
+        }
+
+        /* Result Screen */
+        .result-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--card-bg);
+            padding: 60px 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+
+        .result-screen h2 {
+            font-size: 2.2rem;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+
+        .result-screen p {
+            font-size: 1.3rem;
+            color: var(--text-sub);
+            margin-bottom: 35px;
+            line-height: 1.6;
+        }
+
+        .btn-primary {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 16px 30px;
+            font-size: 1.2rem;
+            max-width: 350px;
+            width: 100%;
+            margin: 0 auto 15px auto;
+        }
+
+        .btn-primary:hover {
+            background-color: #1557b0;
+        }
+
+        .btn-text {
+            border: none;
+            background: none;
+            color: var(--text-sub);
+            text-decoration: underline;
+            padding: 10px;
+        }
+
+        .btn-text:hover {
+            background: none;
+            color: var(--text-main);
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .flashcard { height: 600px; }
+            .card-back { padding: 25px 20px; }
+            .word-en { font-size: 4.5rem; }
+            .word-pron { font-size: 1.6rem; }
+            
+            /* Smaller but still large on mobile */
+            .meaning-row { font-size: 2.5rem; gap: 12px; }
+            .meaning-row.sub-lang { font-size: 2rem; gap: 12px; }
+            .lang-tag { width: 35px; font-size: 0.9rem; padding: 4px 8px; }
+            
+            .example-box { padding: 18px; }
+            .example-en { font-size: 1.2rem; }
+            .example-trans-text { font-size: 1rem; }
+            
+            .controls { flex-direction: column; gap: 10px; }
+            .btn-nav, .ox-group { width: 100%; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="app-header">
+        <h1>vocabulary practice</h1>
+        <div class="status-bar"><span id="current-num">1</span> / <span id="total-num">14</span></div>
+    </header>
+
+    <div class="app-container" id="study-container">
+        
+        <!-- Flashcard Area -->
+        <div class="flashcard-wrapper" onclick="toggleFlip()">
+            <div class="flashcard" id="flashcard">
+                <!-- Front -->
+                <div class="card-face card-front">
+                    <div class="word-en" id="word-en">word</div>
+                    <div class="word-pron" id="word-pron">/wɜːrd/</div>
+                </div>
+                <!-- Back -->
+                <div class="card-face card-back">
+                    <div class="meanings">
+                        <div class="meaning-row">
+                            <span class="lang-tag">KR</span>
+                            <span id="word-kr">한국어 뜻</span>
+                        </div>
+                        <div class="meaning-row sub-lang">
+                            <span class="lang-tag">ZH</span>
+                            <span id="word-zh">중국어 뜻</span>
+                        </div>
+                        <div class="meaning-row sub-lang">
+                            <span class="lang-tag">JP</span>
+                            <span id="word-jp">일본어 뜻</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Updated Example Box -->
+                    <div class="example-box">
+                        <div class="example-en" id="example-en">"example sentence."</div>
+                        <div class="example-trans-row">
+                            <span class="tag-mini zh">ZH</span>
+                            <span class="example-trans-text" id="example-zh">中文例句。</span>
+                        </div>
+                        <div class="example-trans-row">
+                            <span class="tag-mini jp">JP</span>
+                            <span class="example-trans-text" id="example-jp">日本語の例文。</span>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Area -->
+        <div class="controls">
+            <button id="btn-prev" class="btn-nav" onclick="prevCard()">◀ previous</button>
+            
+            <div class="ox-group">
+                <button id="btn-o" class="btn-judge btn-o" onclick="markWord(true)">O</button>
+                <button id="btn-x" class="btn-judge btn-x" onclick="markWord(false)">X</button>
+            </div>
+            
+            <button id="btn-next" class="btn-nav" onclick="nextCard()">next ▶</button>
+        </div>
+
+    </div>
+
+    <!-- Result Screen -->
+    <div class="result-screen" id="result-screen">
+        <h2 id="result-title">round complete!</h2>
+        <p id="result-message">result summary</p>
+        <button id="btn-retry" class="btn-primary" onclick="startReviewRound()">review 'X' words</button>
+        <button class="btn-text" onclick="window.location.reload()">restart from the beginning</button>
+    </div>
+
+    <script>
+        // Word Database 
+        // Modified to remove Korean example (ek) and add Chinese (ez) and Japanese (ej) without pinyin/furigana
+        const rawVocabData = [
+            { w: "protest", p: "/ˈproʊtest/", zh: "抗议 (kàng yì)", jp: "抗議 (こうぎ)", kr: "항의, 시위", 
+              ex: "they held a peaceful protest in the park.", ez: "他们在公园举行了和平抗议。", ej: "彼らは公園で平和的な抗議活動を行った。" },
+            
+            { w: "conflict", p: "/ˈkɑːnflɪkt/", zh: "冲突 (chōng tū)", jp: "衝突 (しょうとつ)", kr: "갈등, 충돌", 
+              ex: "the two friends had a conflict over a game.", ez: "这两个朋友因为一场游戏发生了冲突。", ej: "その二人の友達はゲームをめぐって衝突した。" },
+            
+            { w: "peaceful", p: "/ˈpiːsfl/", zh: "和平的 (hé píng de)", jp: "平和な (へいわな)", kr: "평화로운", 
+              ex: "we had a peaceful walk by the river.", ez: "我们在河边进行了和平的散步。", ej: "私たちは川沿いを穏やかに散歩した。" },
+            
+            { w: "directly", p: "/dəˈrektli/", zh: "直接地 (zhí jiē de)", jp: "直接 (ちょくせつ)", kr: "직접적으로, 곧장", 
+              ex: "she looked directly at the teacher.", ez: "她直接看着老师。", ej: "彼女は先生を直接見た。" },
+            
+            { w: "law", p: "/lɔː/", zh: "法律 (fǎ lǜ)", jp: "法律 (ほうりつ)", kr: "법", 
+              ex: "we must follow the law to stay safe.", ez: "为了保持安全，我们必须遵守法律。", ej: "安全を保つために法律に従わなければならない。" },
+            
+            { w: "rights", p: "/raɪts/", zh: "权利 (quán lì)", jp: "権利 (けんり)", kr: "권리", 
+              ex: "every person has basic human rights.", ez: "每个人都有基本人权。", ej: "すべての人が基本的人権を持っている。" },
+            
+            { w: "fairness", p: "/ˈfernəs/", zh: "公平 (gōng píng)", jp: "公平 (こうへい)", kr: "공정성, 형평성", 
+              ex: "the teacher treats all students with fairness.", ez: "老师公平地对待所有学生。", ej: "先生はすべての生徒を公平に扱う。" },
+            
+            { w: "responsibility", p: "/rɪˌspɑːnsəˈbɪləti/", zh: "责任 (zé rèn)", jp: "责任 (せきにん)", kr: "책임", 
+              ex: "feeding the dog is my responsibility.", ez: "喂狗是我的责任。", ej: "犬に餌をやるのは私の責任だ。" },
+            
+            { w: "equality", p: "/ɪˈkwɑːləti/", zh: "平等 (píng děng)", jp: "平等 (びょうどう)", kr: "평등", 
+              ex: "equality means everyone gets the same chance.", ez: "平等意味着每个人都获得相同的机会。", ej: "平等とは誰もが同じ機会を得ることを意味する。" },
+            
+            { w: "military", p: "/ˈmɪləteri/", zh: "军事 (jūn shì)", jp: "軍隊 (ぐんたい)", kr: "군대, 군사의", 
+              ex: "he wants to join the military to protect his country.", ez: "他想参军保卫国家。", ej: "彼は国を守るために軍隊に入りたいと思っている。" },
+            
+            { w: "representative", p: "/ˌreprɪˈzentətɪv/", zh: "代表 (dài biǎo)", jp: "代表 (だいひょう)", kr: "대표자", 
+              ex: "she is our class representative.", ez: "她是我们的班级代表。", ej: "彼女は私たちのクラス代表だ。" },
+            
+            { w: "benefit", p: "/ˈbenɪfɪt/", zh: "益处 (yì chù)", jp: "利益 (りえき)", kr: "이익, 혜택", 
+              ex: "eating fruits has a great benefit for your health.", ez: "吃水果对你的健康有很大的益处。", ej: "果物を食べることは健康に大きな利益をもたらす。" },
+            
+            { w: "vote", p: "/voʊt/", zh: "投票 (tóu piào)", jp: "投票 (とうひょう)", kr: "투표하다", 
+              ex: "we will vote for the new class president.", ez: "我们将投票选举新的班长。", ej: "私たちは新しいクラス委員長に投票する。" },
+            
+            { w: "election", p: "/ɪˈlekʃn/", zh: "选举 (xuǎn jǔ)", jp: "選挙 (せんきょ)", kr: "선거", 
+              ex: "my dad voted in the city election.", ez: "我爸爸在市选举中投票了。", ej: "私の父は市議会選挙で投票した。" }
+        ];
+
+        let currentDeck = [];
+        let reviewSet = new Set();
+        let currentIndex = 0;
+
+        // Shuffle function
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Start a new round
+        function startRound(wordsArray) {
+            document.getElementById('study-container').style.display = 'flex';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('app-header').style.display = 'block';
+
+            currentDeck = shuffle([...wordsArray]); 
+            currentIndex = 0;
+            reviewSet.clear(); 
+
+            document.getElementById('total-num').innerText = currentDeck.length;
+            updateCardUI();
+        }
+
+        // Start a round with only 'X' words
+        function startReviewRound() {
+            const wordsToReview = rawVocabData.filter(item => reviewSet.has(item.w));
+            startRound(wordsToReview);
+        }
+
+        // Flip card horizontally
+        function toggleFlip() {
+            const card = document.getElementById('flashcard');
+            card.classList.toggle('is-flipped');
+        }
+
+        // Mark word as Known (O) or Unknown (X)
+        function markWord(isKnown) {
+            const data = currentDeck[currentIndex];
+            const btnO = document.getElementById('btn-o');
+            const btnX = document.getElementById('btn-x');
+
+            if (isKnown) {
+                reviewSet.delete(data.w);
+                btnO.classList.add('active');
+                btnX.classList.remove('active');
+            } else {
+                reviewSet.add(data.w);
+                btnO.classList.remove('active');
+                btnX.classList.add('active');
+            }
+        }
+
+        // Update UI when switching cards
+        function updateCardUI() {
+            const card = document.getElementById('flashcard');
+            
+            // Prevent spoiler by removing transition temporarily and flipping back
+            card.classList.add('no-transition');
+            card.classList.remove('is-flipped');
+            
+            // Force reflow
+            void card.offsetWidth;
+
+            const data = currentDeck[currentIndex];
+            
+            // Bind text data
+            document.getElementById('word-en').innerText = data.w;
+            document.getElementById('word-pron').innerText = data.p;
+            
+            // Center meanings
+            document.getElementById('word-kr').innerText = data.kr;
+            document.getElementById('word-zh').innerText = data.zh;
+            document.getElementById('word-jp').innerText = data.jp;
+            
+            // Example box mapping
+            document.getElementById('example-en').innerText = `"${data.ex}"`;
+            document.getElementById('example-zh').innerText = data.ez;
+            document.getElementById('example-jp').innerText = data.ej;
+            
+            document.getElementById('current-num').innerText = currentIndex + 1;
+
+            // Sync O/X button states
+            const btnO = document.getElementById('btn-o');
+            const btnX = document.getElementById('btn-x');
+            
+            if (reviewSet.has(data.w)) {
+                // If previously marked as 'X'
+                btnO.classList.remove('active');
+                btnX.classList.add('active');
+            } else {
+                // Default is 'O' (Known)
+                btnO.classList.add('active');
+                btnX.classList.remove('active');
+            }
+
+            // Disable 'previous' button on the first card
+            document.getElementById('btn-prev').disabled = (currentIndex === 0);
+
+            // Restore transition slightly after
+            setTimeout(() => {
+                card.classList.remove('no-transition');
+            }, 50);
+        }
+
+        function nextCard() {
+            if (currentIndex < currentDeck.length - 1) {
+                currentIndex++;
+                updateCardUI();
+            } else {
+                showResult();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCardUI();
+            }
+        }
+
+        // Display results at the end of the deck
+        function showResult() {
+            document.getElementById('study-container').style.display = 'none';
+            document.getElementById('app-header').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'flex';
+
+            const remaining = reviewSet.size;
+            const msgEl = document.getElementById('result-message');
+            const retryBtn = document.getElementById('btn-retry');
+            const titleEl = document.getElementById('result-title');
+
+            if (remaining > 0) {
+                titleEl.innerText = "round complete!";
+                msgEl.innerHTML = `out of <strong>${currentDeck.length}</strong> words, <br>you need to review <strong><span style="color:var(--x-color)">${remaining}</span></strong> words.`;
+                retryBtn.style.display = 'inline-block';
+            } else {
+                titleEl.innerText = "excellent! 🎉";
+                msgEl.innerHTML = `you have memorized all <strong>${currentDeck.length}</strong> words perfectly!`;
+                retryBtn.style.display = 'none';
+            }
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            startRound(rawVocabData);
+        };
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if(document.getElementById('study-container').style.display === 'flex') {
+                if(e.key === 'ArrowRight') nextCard();
+                if(e.key === 'ArrowLeft') prevCard();
+                if(e.key === 'o' || e.key === 'O') markWord(true);
+                if(e.key === 'x' || e.key === 'X') markWord(false);
+                if(e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    toggleFlip();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
